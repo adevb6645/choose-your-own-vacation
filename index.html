@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Choose Your Own Vacation</title>
+<style>
+  :root {
+    --paper: #F2EFE9;
+    --ink: #1C1B19;
+    --ink-soft: #5b5852;
+    --rule: #c9c5b8;
+    --kraft: #C9A876;
+    --kraft-dark: #8a7550;
+    --bg-secondary: #e9e5dc;
+    --accent: #1d9e75;
+    --accent-dark: #0f6e56;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 480px;
+    padding: 24px 20px 60px;
+  }
+  .memo-label {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .title {
+    font-family: "Courier New", Courier, monospace;
+    font-weight: 700;
+    font-size: 24px;
+    letter-spacing: 1px;
+    text-align: center;
+    margin: 4px 0 24px;
+  }
+  .story-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--kraft);
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .story-card .label {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--kraft-dark);
+    margin-bottom: 8px;
+  }
+  .story-card .text {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .choice-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    font-size: 14px;
+    padding: 13px 16px;
+    line-height: 1.4;
+    margin-bottom: 10px;
+    background: #fff;
+    border: 1.5px solid var(--ink);
+    border-radius: 8px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .choice-btn:hover { background: var(--paper); }
+  .choice-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .small { font-size: 12px; color: var(--ink-soft); }
+  .center { text-align: center; }
+  .history-step {
+    padding: 10px 0;
+    border-bottom: 0.5px solid var(--rule);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .history-step:last-child { border-bottom: none; }
+  .ending-banner {
+    background: var(--accent);
+    color: #fff;
+    border-radius: 8px;
+    padding: 16px 18px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .ending-banner .label {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    opacity: 0.85;
+    margin-bottom: 4px;
+  }
+  .ending-banner .num {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  button.reset-btn {
+    font-size: 13px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button.reset-btn:hover { background: var(--bg-secondary); }
+  textarea.copy-box {
+    width: 100%;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 12px;
+    padding: 10px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    resize: vertical;
+  }
+  hr { border: none; border-top: 0.5px solid var(--rule); margin: 20px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="memo-label">An async group story</div>
+  <div class="title">CHOOSE YOUR OWN VACATION</div>
+
+  <div id="status-line" class="small center" style="margin-bottom:16px;">Connecting&hellip;</div>
+
+  <div id="app"></div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDjN6THi7nv6Z27FocC6lHfRniIW6GaxKM",
+  authDomain: "per-my-last-everything.firebaseapp.com",
+  databaseURL: "https://per-my-last-everything-default-rtdb.firebaseio.com",
+  projectId: "per-my-last-everything",
+  storageBucket: "per-my-last-everything.firebasestorage.app",
+  messagingSenderId: "670546693262",
+  appId: "1:670546693262:web:61730ada94975454b0cddf"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const STORY_TREE = {"start": {"text": "You land at the airport for your long-awaited group trip. At baggage claim, the carousel stops. Your suitcase never comes out.", "choices": [{"label": "File the lost luggage claim immediately", "next": "A"}, {"label": "Decide to wing it and shop for everything you need", "next": "B"}]}, "A": {"text": "The airline says it'll take \"24 to 48 hours\" to locate your bag. Your group is waiting outside, already arguing about dinner.", "choices": [{"label": "Side with the group that wants the famous local spot, even though it has a 2 hour wait", "next": "A1"}, {"label": "Suggest somewhere closer so you can just go rest", "next": "A2"}]}, "B": {"text": "You buy a loud, mismatched outfit from the airport gift shop because it's all that's open. Your group is now waiting for you to finish.", "choices": [{"label": "Embrace the look fully, wear it proudly all trip", "next": "B1"}, {"label": "Beg the group to stop at a real store before doing anything else", "next": "B2"}]}, "A1": {"text": "You're starving and a stranger in line strikes up a conversation about a \"secret\" shortcut activity not in any guidebook.", "choices": [{"label": "Trust the stranger and go check it out tomorrow", "next": "A1a"}, {"label": "Politely decline, you don't know this person", "next": "A1b"}]}, "A2": {"text": "Dinner is fine but forgettable. Walking back, someone in your group notices a small festival happening two streets over.", "choices": [{"label": "Detour into the festival, plans be damned", "next": "A2a"}, {"label": "Stick to the original plan and head back to rest", "next": "A2b"}]}, "B1": {"text": "You're now \"the loud shirt person\" to every server and shopkeeper you meet, and people keep striking up conversations because of it.", "choices": [{"label": "Lean into the attention and start telling people you're a tour guide", "next": "B1a"}, {"label": "Use the unexpected friendliness to get real local recommendations", "next": "B1b"}]}, "B2": {"text": "You find one open shop, but it only sells extremely formal wear. Your group has to decide fast, the shop closes in ten minutes.", "choices": [{"label": "Buy the formal outfit anyway and wear it the whole trip", "next": "B2a"}, {"label": "Walk out empty-handed and just borrow from your group instead", "next": "B2b"}]}, "A1a": {"text": "The shortcut activity turns out to be real: a quiet, unlisted overlook with the best view of the whole trip, no crowds at all.", "choices": [{"label": "Stay until sunset, risk missing your dinner reservation", "next": "END-1"}, {"label": "Get the photo and head back in time for dinner", "next": "END-2"}]}, "A1b": {"text": "You wait out the two hours normally. The food is incredible, easily the best meal of the trip, no detours needed.", "choices": [{"label": "Ask the stranger (still in line) for a different tip before you go", "next": "END-3"}, {"label": "Just enjoy the meal and let the moment be enough", "next": "END-4"}]}, "A2a": {"text": "It's a local celebration nobody warned you about. Music, food stalls, and a dance circle that's pulling people in.", "choices": [{"label": "Jump into the dance circle", "next": "END-5"}, {"label": "Watch from the edge with your group, laughing", "next": "END-6"}]}, "A2b": {"text": "You get back early and actually sleep well for once. Tomorrow you hear the festival group missed was apparently incredible.", "choices": [{"label": "Ask around the next day to relive it secondhand", "next": "END-7"}, {"label": "Don't think twice about it, you needed the rest", "next": "END-8"}]}, "B1a": {"text": "Someone actually believes you and asks for a real recommendation. You have to make something up on the spot.", "choices": [{"label": "Confidently invent a fake \"hidden gem\" and lead them there", "next": "END-9"}, {"label": "Come clean immediately and laugh about it together", "next": "END-10"}]}, "B1b": {"text": "A local shares a spot that isn't in any guidebook. Your group has to decide whether to trust a tip from \"the loud shirt guy's new friend.\"", "choices": [{"label": "Go all in on the local's tip", "next": "END-11"}, {"label": "Play it safe and stick with the original plan", "next": "END-12"}]}, "B2a": {"text": "You're now dressed for a gala at a beach resort. Several strangers assume you're someone important.", "choices": [{"label": "Play along and see how far the bit goes", "next": "END-13"}, {"label": "Explain the real story to anyone who asks", "next": "END-14"}]}, "B2b": {"text": "Everything fits slightly wrong. Your group has extra clothes to spare, but only items they clearly didn't want to bring either.", "choices": [{"label": "Wear it with confidence regardless", "next": "END-15"}, {"label": "Spend the next morning finding a real store after all", "next": "END-16"}]}, "END-1": {"text": "You catch the most incredible sunset of your life, alone with your group at the overlook. You arrive to dinner an hour late, but the restaurant saved your table anyway. The trip's defining memory is a view nobody else from home will ever see.", "choices": []}, "END-2": {"text": "You get the photo, make it back in time, and dinner is great. Later, scrolling through pictures, that one shot from the overlook quietly becomes everyone's favorite from the whole trip.", "choices": []}, "END-3": {"text": "The stranger's second tip turns out to be a small bakery that becomes your group's breakfast spot for the rest of the trip. Small decision, surprisingly good payoff.", "choices": []}, "END-4": {"text": "You finish the meal, head back, and sleep early. It's a quiet night, but sometimes a quiet night after a long travel day is exactly what a trip needs.", "choices": []}, "END-5": {"text": "You're pulled into the dance circle by a stranger and you go for it. Someone gets it on video. It becomes the trip's most-replayed moment, possibly forever.", "choices": []}, "END-6": {"text": "You watch from the edge, laughing harder than you have in months as your group attempts to copy the dance moves badly. Nobody needed to be in the circle for this to be the highlight.", "choices": []}, "END-7": {"text": "You hear secondhand stories all day about a festival you missed. It stings a little, but the group laughs about it enough that it becomes its own running joke for the rest of the trip.", "choices": []}, "END-8": {"text": "You needed the rest and you got it. No regrets, no FOMO, just a genuinely restful night that sets up a great next day.", "choices": []}, "END-9": {"text": "Your invented \"hidden gem\" turns out to accidentally be a real, lovely spot. The person you misled thanks you sincerely. You never tell them the truth.", "choices": []}, "END-10": {"text": "You come clean immediately, and instead of being annoyed, the person finds it hilarious. You end up spending the rest of the afternoon together as actual new friends.", "choices": []}, "END-11": {"text": "The local's tip is the best thing that happens all trip, a tiny, unmarked place with food none of you can stop talking about afterward. Pure trust, pure payoff.", "choices": []}, "END-12": {"text": "You play it safe and the original plan is fine, solidly fine. Later you wonder, just a little, what the local's tip would have been like.", "choices": []}, "END-13": {"text": "You commit to the bit all night. By the end, half the resort believes you're some kind of dignitary. It's the most elaborate, most ridiculous inside joke your group has ever had.", "choices": []}, "END-14": {"text": "You explain the real story to a curious bartender, who laughs so hard he comps your drinks. Honesty turns out to be the funnier story anyway.", "choices": []}, "END-15": {"text": "You wear the mismatched borrowed outfit with total confidence, and somehow it works. Your group decides you should \"lose your luggage\" again next trip, on purpose.", "choices": []}, "END-16": {"text": "You find a real store the next morning and finally feel like yourself again. The borrowed-clothes day becomes a story you'll tell for years, mostly because of how bad the outfit really was.", "choices": []}};
+
+const STORY_PATH = 'adventures/vacation-sample';
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function isEnding(nodeId){
+  return STORY_TREE[nodeId].choices.length === 0;
+}
+
+async function ensureStoryExists(){
+  const snap = await db.ref(STORY_PATH).once('value');
+  if(!snap.val()){
+    await db.ref(STORY_PATH).set({
+      currentNodeId: 'start',
+      path: ['start'],
+      choices: [],
+      updatedAt: Date.now()
+    });
+  }
+}
+
+async function choose(nextId, label){
+  const snap = await db.ref(STORY_PATH).once('value');
+  const state = snap.val();
+  if(!state) return;
+  if(isEnding(state.currentNodeId)) return;
+  const newPath = state.path.concat([nextId]);
+  const newChoices = (state.choices || []).concat([label]);
+  await db.ref(STORY_PATH).set({
+    currentNodeId: nextId,
+    path: newPath,
+    choices: newChoices,
+    updatedAt: Date.now()
+  });
+}
+
+async function resetStory(){
+  await db.ref(STORY_PATH).set({
+    currentNodeId: 'start',
+    path: ['start'],
+    choices: [],
+    updatedAt: Date.now()
+  });
+}
+
+function renderApp(state){
+  const appEl = document.getElementById('app');
+  const node = STORY_TREE[state.currentNodeId];
+  const ending = isEnding(state.currentNodeId);
+
+  let html = '';
+
+  if(ending){
+    const endingNum = state.currentNodeId.replace('END-', '');
+    html += `
+      <div class="ending-banner">
+        <div class="label">THE END &middot; ENDING ${escapeHtml(endingNum)} OF 16</div>
+        <div class="num">You reached an ending</div>
+      </div>
+      <div class="story-card">
+        <div class="label">FINAL CHAPTER</div>
+        <div class="text">${escapeHtml(node.text)}</div>
+      </div>
+    `;
+  } else {
+    html += `
+      <div class="story-card">
+        <div class="label">CHAPTER ${state.path.length}</div>
+        <div class="text">${escapeHtml(node.text)}</div>
+      </div>
+    `;
+    node.choices.forEach((choice, i) => {
+      html += `<button class="choice-btn" data-next="${choice.next}" data-label="${escapeHtml(choice.label)}">${escapeHtml(choice.label)}</button>`;
+    });
+    html += `<p class="small center" style="margin-top:14px;">Anyone can pick the next step. Check back any time, the story waits for you.</p>`;
+  }
+
+  html += `<hr/>`;
+  html += `<div class="small" style="letter-spacing:1px; text-transform:uppercase; margin-bottom:10px;">Story so far</div>`;
+  state.path.forEach((nodeId, i) => {
+    const n = STORY_TREE[nodeId];
+    const stepLabel = i === 0 ? 'Start' : 'Chapter ' + i;
+    const choiceMade = state.choices && state.choices[i-1];
+    html += `<div class="history-step">`;
+    if(choiceMade){
+      html += `<div class="small" style="margin-bottom:4px;"><em>Chose: ${escapeHtml(choiceMade)}</em></div>`;
+    }
+    html += `<strong>${escapeHtml(stepLabel)}.</strong> ${escapeHtml(n.text)}</div>`;
+  });
+
+  if(ending){
+    const fullText = state.path.map((nodeId, i) => {
+      const n = STORY_TREE[nodeId];
+      const label = i === 0 ? 'Start' : 'Chapter ' + i;
+      const choiceMade = state.choices && state.choices[i-1];
+      const choicePrefix = choiceMade ? '[Chose: ' + choiceMade + ']\n' : '';
+      return choicePrefix + label + '. ' + n.text;
+    }).join('\n\n');
+    html += `<hr/>`;
+    html += `<div class="small" style="letter-spacing:1px; text-transform:uppercase; margin-bottom:10px;">Copy the full story</div>`;
+    html += `<textarea class="copy-box" rows="6" readonly id="copy-text"></textarea>`;
+    html += `<div class="center" style="margin-top:16px;"><button class="reset-btn" id="reset-btn">Start a new story</button></div>`;
+  }
+
+  appEl.innerHTML = html;
+
+  if(!ending){
+    appEl.querySelectorAll('.choice-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        appEl.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+        await choose(btn.getAttribute('data-next'), btn.getAttribute('data-label'));
+      });
+    });
+  } else {
+    const copyEl = document.getElementById('copy-text');
+    if(copyEl){
+      copyEl.value = state.path.map((nodeId, i) => {
+        const n = STORY_TREE[nodeId];
+        const label = i === 0 ? 'Start' : 'Chapter ' + i;
+        const choiceMade = state.choices && state.choices[i-1];
+        const choicePrefix = choiceMade ? '[Chose: ' + choiceMade + ']\n' : '';
+        return choicePrefix + label + '. ' + n.text;
+      }).join('\n\n');
+    }
+    const resetBtn = document.getElementById('reset-btn');
+    if(resetBtn){
+      resetBtn.addEventListener('click', async () => {
+        if(confirm('Start a brand new story? This resets the shared progress for everyone.')){
+          await resetStory();
+        }
+      });
+    }
+  }
+}
+
+async function init(){
+  await ensureStoryExists();
+  document.getElementById('status-line').textContent = 'Connected. This story is shared with your whole team.';
+  db.ref(STORY_PATH).on('value', snap => {
+    const state = snap.val();
+    if(state) renderApp(state);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
