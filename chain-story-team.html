@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chain Story</title>
+<style>
+  :root {
+    --paper: #F2EFE9;
+    --ink: #1C1B19;
+    --ink-soft: #5b5852;
+    --rule: #c9c5b8;
+    --kraft: #C9A876;
+    --kraft-dark: #8a7550;
+    --bg-secondary: #e9e5dc;
+    --accent: #1d9e75;
+    --warn: #b5803a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+  .wrap { width: 100%; max-width: 480px; padding: 24px 20px 60px; }
+  .memo-label {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    text-align: center;
+  }
+  .title {
+    font-family: "Courier New", Courier, monospace;
+    font-weight: 700;
+    font-size: 24px;
+    letter-spacing: 1px;
+    text-align: center;
+    margin: 4px 0 24px;
+  }
+  input[type=text] {
+    width: 100%;
+    font-size: 15px;
+    padding: 10px 12px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font-family: inherit;
+  }
+  textarea {
+    width: 100%;
+    font-size: 15px;
+    padding: 10px 12px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font-family: inherit;
+    resize: vertical;
+  }
+  button {
+    font-size: 14px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  button:hover { opacity: 0.85; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.primary { background: var(--ink); color: var(--paper); }
+  .card-box {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .last-line-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--kraft);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .last-line-card .label {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--kraft-dark);
+    margin-bottom: 8px;
+  }
+  .last-line-card .text { font-size: 16px; line-height: 1.55; }
+  .small { font-size: 12px; color: var(--ink-soft); }
+  .center { text-align: center; }
+  .mb8 { margin-bottom: 8px; }
+  .mb12 { margin-bottom: 12px; }
+  .mb16 { margin-bottom: 16px; }
+  .w100 { width: 100%; }
+  .turn-banner {
+    font-size: 13px;
+    text-align: center;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+  .turn-banner.yours { background: var(--accent); color: #fff; }
+  .turn-banner.someone-else { background: var(--bg-secondary); color: var(--ink-soft); }
+  .turn-banner.anyone { background: #fbe9d3; color: var(--warn); }
+  .player-chip {
+    display: inline-block;
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    background: var(--bg-secondary);
+    color: var(--ink-soft);
+    margin: 0 4px 6px 0;
+  }
+  .reveal-line {
+    padding: 12px 0;
+    border-bottom: 0.5px solid var(--rule);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .reveal-line:last-child { border-bottom: none; }
+  .reveal-line .author { font-weight: 700; font-size: 12px; color: var(--kraft-dark); display: block; margin-bottom: 3px; }
+  textarea.copy-box {
+    width: 100%;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 12px;
+    padding: 10px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+  }
+  hr { border: none; border-top: 0.5px solid var(--rule); margin: 20px 0; }
+  .progress-text { font-size: 12px; color: var(--ink-soft); text-align: center; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="memo-label">A chain story</div>
+  <div class="title" id="game-title">CHAIN STORY</div>
+
+  <div id="status-line" class="small center" style="margin-bottom:16px;">Connecting&hellip;</div>
+
+  <div id="app"></div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDjN6THi7nv6Z27FocC6lHfRniIW6GaxKM",
+  authDomain: "per-my-last-everything.firebaseapp.com",
+  databaseURL: "https://per-my-last-everything-default-rtdb.firebaseio.com",
+  projectId: "per-my-last-everything",
+  storageBucket: "per-my-last-everything.firebasestorage.app",
+  messagingSenderId: "670546693262",
+  appId: "1:670546693262:web:61730ada94975454b0cddf"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+/* ============================================================
+   CONFIG - this is the only section that differs between
+   the two deployed versions of this game
+   ============================================================ */
+const CONFIG = {
+  storyId: 'office-plant-saga',
+  title: 'CHAIN STORY: THE OFFICE PLANT',
+  starterLine: "The office plant has outlived three reorgs, two CEOs, and one very questionable team offsite \u2014 and it's about to witness the most chaotic one yet.",
+  totalTurns: 12
+};
+
+const STORY_PATH = 'chainstory/' + CONFIG.storyId;
+const NUDGE_HOURS = 24;
+const NAME_KEY = 'chainstory-' + CONFIG.storyId + '-name';
+
+document.getElementById('game-title').textContent = CONFIG.title;
+
+let myName = localStorage.getItem(NAME_KEY) || '';
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+async function ensureStoryExists(){
+  const snap = await db.ref(STORY_PATH).once('value');
+  if(!snap.val()){
+    await db.ref(STORY_PATH).set({
+      players: [],
+      lines: [{ author: 'The story begins', text: CONFIG.starterLine, timestamp: Date.now() }],
+      turnOrder: [],
+      turnIndex: 0,
+      roundNumber: 1,
+      lastTurnAt: Date.now(),
+      complete: false
+    });
+  }
+}
+
+async function joinAsPlayer(name){
+  const snap = await db.ref(STORY_PATH).once('value');
+  const state = snap.val();
+  const players = state.players || [];
+  const existing = players.find(p => p.name.toLowerCase() === name.toLowerCase());
+  if(!existing){
+    players.push({ name, joinedAt: Date.now() });
+    await db.ref(STORY_PATH + '/players').set(players);
+  }
+  let turnOrder = state.turnOrder || [];
+  if(turnOrder.length === 0 && !state.complete){
+    turnOrder = shuffle(players.map(p => p.name));
+    await db.ref(STORY_PATH + '/turnOrder').set(turnOrder);
+  }
+}
+
+async function submitLine(text){
+  const snap = await db.ref(STORY_PATH).once('value');
+  const state = snap.val();
+  if(!state || state.complete) return;
+
+  const newLines = state.lines.concat([{ author: myName, text, timestamp: Date.now() }]);
+
+  let turnIndex = (state.turnIndex || 0) + 1;
+  let turnOrder = state.turnOrder || [];
+  let roundNumber = state.roundNumber || 1;
+
+  if(turnIndex >= turnOrder.length){
+    const allNames = (state.players || []).map(p => p.name);
+    turnOrder = shuffle(allNames);
+    turnIndex = 0;
+    roundNumber += 1;
+  }
+
+  const complete = newLines.length - 1 >= CONFIG.totalTurns;
+
+  await db.ref(STORY_PATH).set({
+    players: state.players || [],
+    lines: newLines,
+    turnOrder,
+    turnIndex,
+    roundNumber,
+    lastTurnAt: Date.now(),
+    complete
+  });
+}
+
+function whoseTurn(state){
+  const order = state.turnOrder || [];
+  if(order.length === 0) return null;
+  return order[state.turnIndex || 0];
+}
+
+function hoursSince(timestamp){
+  return (Date.now() - timestamp) / (1000 * 60 * 60);
+}
+
+function renderJoinScreen(){
+  const appEl = document.getElementById('app');
+  appEl.innerHTML = `
+    <div class="card-box">
+      <p class="small mb8">Your name</p>
+      <input type="text" id="name-input" placeholder="Type your name" maxlength="24" class="mb12" />
+      <button id="join-btn" class="w100 primary">Join the story</button>
+    </div>
+  `;
+  document.getElementById('join-btn').addEventListener('click', async () => {
+    const val = document.getElementById('name-input').value.trim();
+    if(!val) return;
+    myName = val;
+    localStorage.setItem(NAME_KEY, myName);
+    await joinAsPlayer(myName);
+  });
+}
+
+function renderApp(state){
+  const appEl = document.getElementById('app');
+
+  if(!myName){
+    renderJoinScreen();
+    return;
+  }
+
+  const lastLine = state.lines[state.lines.length - 1];
+  const turnsTaken = state.lines.length - 1;
+  const isMyName = (n) => n && n.toLowerCase() === myName.toLowerCase();
+
+  let html = '';
+
+  if(state.complete){
+    html += `
+      <div class="turn-banner" style="background: var(--accent); color: #fff;">The story is complete</div>
+      <hr/>
+      <div class="small" style="letter-spacing:1px; text-transform:uppercase; margin-bottom:10px;">The full story</div>
+    `;
+    state.lines.forEach((line) => {
+      html += `<div class="reveal-line"><span class="author">${escapeHtml(line.author)}</span>${escapeHtml(line.text)}</div>`;
+    });
+    html += `<hr/>`;
+    html += `<div class="small" style="letter-spacing:1px; text-transform:uppercase; margin-bottom:10px;">Copy the full story</div>`;
+    html += `<textarea class="copy-box" rows="8" readonly id="copy-text"></textarea>`;
+    appEl.innerHTML = html;
+    document.getElementById('copy-text').value = state.lines.map(l => l.author + ': ' + l.text).join('\n\n');
+    return;
+  }
+
+  const turn = whoseTurn(state);
+  const stale = hoursSince(state.lastTurnAt || Date.now()) > NUDGE_HOURS;
+  const isFinalTurn = turnsTaken === CONFIG.totalTurns - 1;
+
+  if(isFinalTurn){
+    if(turn && isMyName(turn) && !stale){
+      html += `<div class="turn-banner" style="background: var(--warn); color: #fff;">This is the last line. You're writing the ending.</div>`;
+    } else if(turn && !stale){
+      html += `<div class="turn-banner" style="background: var(--warn); color: #fff;">Waiting on ${escapeHtml(turn)} to write the ending &mdash; but anyone can go</div>`;
+    } else {
+      html += `<div class="turn-banner" style="background: var(--warn); color: #fff;">This is the last line of the story &mdash; anyone can write the ending</div>`;
+    }
+  } else if(turn && !stale){
+    if(isMyName(turn)){
+      html += `<div class="turn-banner yours">It's your turn</div>`;
+    } else {
+      html += `<div class="turn-banner someone-else">Waiting on ${escapeHtml(turn)} &mdash; but anyone can go</div>`;
+    }
+  } else if(turn && stale){
+    html += `<div class="turn-banner anyone">${escapeHtml(turn)} hasn't gone in a while &mdash; anyone can take this turn</div>`;
+  } else {
+    html += `<div class="turn-banner anyone">Waiting for more players to join</div>`;
+  }
+
+  html += `
+    <div class="last-line-card">
+      <div class="label">LAST LINE</div>
+      <div class="text">${escapeHtml(lastLine.text)}</div>
+    </div>
+  `;
+
+  const inputPlaceholder = isFinalTurn ? "Bring it home... this line ends the story" : "Add the next line...";
+  html += `
+    <textarea id="line-input" rows="3" placeholder="${escapeHtml(inputPlaceholder)}" class="mb12"></textarea>
+    <button id="submit-line-btn" class="w100 primary">${isFinalTurn ? 'Submit the ending' : 'Add my line'}</button>
+  `;
+
+  html += `<div class="progress-text">${turnsTaken} of ${CONFIG.totalTurns} turns taken</div>`;
+
+  const players = state.players || [];
+  if(players.length){
+    html += `<hr/><div class="small mb8">Players in this story</div>`;
+    players.forEach(p => {
+      html += `<span class="player-chip">${escapeHtml(p.name)}</span>`;
+    });
+  }
+
+  appEl.innerHTML = html;
+
+  document.getElementById('submit-line-btn').addEventListener('click', async () => {
+    const text = document.getElementById('line-input').value.trim();
+    if(!text) return;
+    document.getElementById('submit-line-btn').disabled = true;
+    await submitLine(text);
+  });
+}
+
+async function init(){
+  await ensureStoryExists();
+  if(myName){
+    await joinAsPlayer(myName);
+  }
+  document.getElementById('status-line').textContent = 'Connected. Shared live with everyone in this story.';
+  db.ref(STORY_PATH).on('value', snap => {
+    const state = snap.val();
+    if(state) renderApp(state);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
